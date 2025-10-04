@@ -1,0 +1,68 @@
+services:
+  customers-api:
+    build: ./customers-api
+    container_name: customers_api
+    restart: unless-stopped
+    depends_on:
+      - jelou-db
+    ports:
+      - ${CUSTOMERS_API_PORT}:${CUSTOMERS_API_PORT}
+    environment:
+      CUSTOMERS_API_PORT: ${CUSTOMERS_API_PORT}
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+      JELOU_DB_HOST: ${JELOU_DB_HOST}
+      JELOU_DB_USER: ${JELOU_DB_USER}
+      JELOU_DB_PASSWORD: ${JELOU_DB_PASSWORD}
+      JELOU_DB_NAME: ${JELOU_DB_NAME}
+
+  orders-api:
+    build: ./orders-api
+    container_name: orders_api
+    restart: unless-stopped
+    depends_on:
+      - jelou-db
+      - customers-api
+    ports:
+      - ${ORDERS_API_PORT}:${ORDERS_API_PORT}
+    environment:
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+      ORDERS_API_PORT: ${ORDERS_API_PORT}
+      CUSTOMERS_API_URL: ${CUSTOMERS_API_URL}
+      JELOU_DB_HOST: ${JELOU_DB_HOST}
+      JELOU_DB_USER: ${JELOU_DB_USER}
+      JELOU_DB_PASSWORD: ${JELOU_DB_PASSWORD}
+      JELOU_DB_NAME: ${JELOU_DB_NAME}
+
+  lambda-orchestrator:
+    build: ./lambda-orchestrator
+    container_name: orchestrator-lambda
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - customers-api
+      - orders-api
+    environment:
+      CUSTOMERS_API_URL: ${CUSTOMERS_API_URL}
+      ORDERS_API_URL: ${ORDERS_API_URL}
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+    volumes:
+       - ~/.serverlessrc:/root/.serverlessrc
+
+  jelou-db:
+    image: mysql:9.4.0
+    container_name: jelou-db
+    restart: always
+    ports:
+      - ${MYSQL_JELOU_DB_PORT}:3306
+    environment:
+        MYSQL_ROOT_PASSWORD: ${MYSQL_JELOU_DB_ROOT_PASSWORD}
+        MYSQL_DATABASE: ${MYSQL_JELOU_DB_DATABASE}
+        MYSQL_USER: ${MYSQL_JELOU_DB_USER}
+        MYSQL_PASSWORD: ${MYSQL_JELOU_DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db:/docker-entrypoint-initdb.d
+
+volumes:
+  mysql_data:

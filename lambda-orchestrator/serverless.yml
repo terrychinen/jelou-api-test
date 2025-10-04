@@ -1,0 +1,32 @@
+service: lambda-orchestrator
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  stage: dev
+  region: us-east-1
+
+  # Environment variables for the Lambda function
+  environment:
+    CUSTOMERS_API_BASE: http://customers-api:3001
+    ORDERS_API_BASE: http://orders-api:3002
+    SERVICE_TOKEN: token-auth-test-key
+
+functions:
+  createAndConfirmOrder:
+    handler: handler.createAndConfirmOrder
+    events:
+      - http:
+          path: /orchestrator/create-and-confirm-order
+          method: post
+          cors: true
+
+plugins:
+  - serverless-offline
+
+# Custom configuration for serverless-offline
+custom:
+  dotenv:
+    path: ./.env
+  serverless-offline:
+    httpPort: 3000

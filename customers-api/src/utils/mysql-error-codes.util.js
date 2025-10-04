@@ -1,0 +1,4 @@
+export const MysqlErrorCodes = Object.freeze({
+  UNIQUE_CONSTRAINT_VIOLATION: 'ER_DUP_ENTRY',
+  FOREIGN_KEY_CONSTRAINT_VIOLATION: 'ER_NO_REFERENCED_ROW_2',
+});
